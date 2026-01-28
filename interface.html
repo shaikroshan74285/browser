@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body { 
+            margin: 0; background: #202124; font-family: 'Segoe UI', sans-serif; 
+            overflow: hidden; height: 100vh; color: white;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- MODE 1: TOOLBAR STYLES --- */
+        #toolbar-container { display: none; flex-direction: column; height: 100%; }
+        
+        #tab-strip {
+            height: 35px; background: #202124; display: flex; align-items: flex-end; 
+            padding-left: 10px; gap: 5px; -webkit-app-region: drag;
+        }
+        .tab {
+            background: #292a2d; color: #9aa0a6; padding: 8px 15px; border-radius: 10px 10px 0 0;
+            font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+            -webkit-app-region: no-drag; min-width: 120px; max-width: 200px; height: 30px;
+            transition: 0.2s;
+        }
+        .tab.active { background: #323639; color: white; }
+        .tab:hover { background: #202124; }
+        .close-btn { 
+            border-radius: 50%; width: 16px; height: 16px; font-size: 10px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .close-btn:hover { background: #5f6368; }
+
+        #new-tab-btn {
+            color: #9aa0a6; padding: 0 10px; font-size: 20px; cursor: pointer; 
+            -webkit-app-region: no-drag; display: flex; align-items: center; height: 30px;
+        }
+        #new-tab-btn:hover { color: white; }
+
+        #nav-bar {
+            height: 45px; background: #323639; display: flex; align-items: center; 
+            gap: 10px; padding: 0 10px; border-bottom: 1px solid #111;
+        }
+        .nav-btn { 
+            background: transparent; border: none; color: #e8eaed; 
+            font-size: 18px; cursor: pointer; padding: 6px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+        }
+        .nav-btn:hover { background: #3c4043; }
+        #url-bar {
+            flex-grow: 1; background: #202124; color: white; border: 1px solid #5f6368;
+            border-radius: 20px; padding: 0 15px; outline: none; font-size: 14px; height: 32px;
+        }
+
+        /* --- MODE 2: DASHBOARD STYLES --- */
+        #dashboard-container { 
+            display: none; flex-direction: column; align-items: center; justify-content: center; 
+            height: 100%; width: 100%; background: #202124;
+        }
+        h1 { margin-bottom: 30px; font-weight: lighter; letter-spacing: 2px; font-size: 32px;}
+        .search-box { width: 50%; max-width: 600px; display: flex; flex-direction: column; gap: 20px; }
+        #search-input {
+            width: 100%; padding: 15px; border-radius: 30px; border: 1px solid #5f6368;
+            background: #303134; color: white; font-size: 18px; outline: none; text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        #search-input:focus { background: #3c4043; border-color: #8ab4f8; }
+        
+        .engines { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+        .engine-btn {
+            background: #303134; padding: 15px; border-radius: 12px; cursor: pointer;
+            border: 2px solid transparent; transition: 0.2s; text-align: center; width: 90px;
+            opacity: 0.8;
+        }
+        .engine-btn:hover { opacity: 1; transform: translateY(-3px); }
+        .engine-btn.selected {
+            border-color: #8ab4f8; opacity: 1; background: #3c4043;
+            box-shadow: 0 0 15px rgba(138, 180, 248, 0.15);
+        }
+        .logo { font-size: 28px; display: block; margin-bottom: 5px; }
+        .name { font-size: 12px; color: #aaa; }
+
+    </style>
+</head>
+<body>
+
+    <div id="toolbar-container">
+        <div id="tab-strip">
+            <div id="new-tab-btn">+</div>
+        </div>
+        <div id="nav-bar">
+            <button class="nav-btn" id="back">⬅️</button>
+            <button class="nav-btn" id="forward">➡️</button>
+            <button class="nav-btn" id="refresh">🔄</button>
+            <button class="nav-btn" id="home">🏠</button>
+            <input type="text" id="url-bar" placeholder="Search or type URL">
+        </div>
+    </div>
+
+    <div id="dashboard-container">
+        <h1>RemiAI Secure</h1>
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="Search Google..." autofocus>
+            <div class="engines">
+                <div class="engine-btn" id="btn-duck" onclick="selectEngine('duck')">
+                    <span class="logo">🦆</span><span class="name">Duck</span>
+                </div>
+                <div class="engine-btn selected" id="btn-google" onclick="selectEngine('google')">
+                    <span class="logo">G</span><span class="name">Google</span>
+                </div>
+                <div class="engine-btn" id="btn-brave" onclick="selectEngine('brave')">
+                    <span class="logo">🦁</span><span class="name">Brave</span>
+                </div>
+                <div class="engine-btn" id="btn-bing" onclick="selectEngine('bing')">
+                    <span class="logo">B</span><span class="name">Bing</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIC: RUST TELLS US WHICH MODE TO USE ---
+        // window.APP_MODE is injected by Rust before this loads
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.APP_MODE === 'toolbar') {
+                document.getElementById('toolbar-container').style.display = 'flex';
+                document.getElementById('dashboard-container').style.display = 'none';
+                initToolbar();
+            } else {
+                document.getElementById('toolbar-container').style.display = 'none';
+                document.getElementById('dashboard-container').style.display = 'flex';
+                initDashboard();
+            }
+        });
+
+        function sendToRust(cmd) { if(window.ipc) window.ipc.postMessage(cmd); }
+
+        // --- TOOLBAR LOGIC ---
+        let tabCount = 0;
+        let activeTabId = null;
+
+        function initToolbar() {
+            // New Tab Button
+            document.getElementById('new-tab-btn').onclick = () => {
+                tabCount++;
+                const newId = tabCount;
+                createTabUI(newId, "New Tab");
+                activateTab(newId);
+                sendToRust('new_tab:' + newId);
+            };
+            
+            // Nav Buttons
+            document.getElementById('back').onclick = () => sendToRust('back');
+            document.getElementById('forward').onclick = () => sendToRust('forward');
+            document.getElementById('refresh').onclick = () => sendToRust('refresh');
+            document.getElementById('home').onclick = () => sendToRust('home');
+            
+            // URL Bar
+            const input = document.getElementById('url-bar');
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendToRust('navigate:' + input.value);
+            });
+
+            // Create First Tab
+            document.getElementById('new-tab-btn').click();
+        }
+
+        function createTabUI(id, title) {
+            const tab = document.createElement('div');
+            tab.className = 'tab';
+            tab.id = 'tab-' + id;
+            tab.innerHTML = `<span>${title}</span><span class="close-btn" onclick="closeTab(event, ${id})">✖</span>`;
+            tab.onclick = () => activateTab(id);
+            document.getElementById('tab-strip').insertBefore(tab, document.getElementById('new-tab-btn'));
+        }
+
+        function activateTab(id) {
+            if (activeTabId === id) return;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const tab = document.getElementById('tab-' + id);
+            if (tab) tab.classList.add('active');
+            activeTabId = id;
+            sendToRust('switch_tab:' + id);
+        }
+
+        function closeTab(e, id) {
+            e.stopPropagation();
+            document.getElementById('tab-' + id).remove();
+            sendToRust('close_tab:' + id);
+        }
+
+        // --- DASHBOARD LOGIC ---
+        let currentEngine = 'google';
+        
+        function initDashboard() {
+            const input = document.getElementById('search-input');
+            input.focus();
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') performSearch();
+            });
+        }
+
+        function selectEngine(engine) {
+            currentEngine = engine;
+            document.querySelectorAll('.engine-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('btn-' + engine).classList.add('selected');
+            
+            const p = { 'duck':'Search Duck...', 'google':'Search Google...', 'brave':'Search Brave...', 'bing':'Search Bing...' };
+            document.getElementById('search-input').placeholder = p[engine];
+            document.getElementById('search-input').focus();
+        }
+
+        function performSearch() {
+            const q = document.getElementById('search-input').value;
+            if (q.trim()) sendToRust('search:' + currentEngine + ':' + q);
+        }
+    </script>
+</body>
+</html>

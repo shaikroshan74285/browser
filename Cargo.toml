@@ -1,0 +1,9 @@
+[package]
+name = "my-private-browser"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tao = "0.30"
+wry = "0.47"
+muda = "0.15"  # <--- Add this line for the Menu Bar
